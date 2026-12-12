@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Expense Tracker</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%234338ca'/><text x='16' y='22' font-family='sans-serif' font-size='13' font-weight='700' fill='white' text-anchor='middle'>ET</text></svg>">
+<style>
+  /* ---------- base ---------- */
+  * { box-sizing: border-box; }
+  :root {
+    --bg: #f4f5f7;
+    --card: #ffffff;
+    --line: #4ade97;
+    --ink: #638bcf;
+    --muted: #c7131f;
+    --accent: #4338ca;
+    --accent-soft: #eef2ff;
+    --danger: #dc2626;
+  }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3 { margin: 0; font-weight: 650; letter-spacing: -0.01em; }
+  .hidden { display: none !important; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 20px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 20px;
+  }
+  .muted { color: var(--muted); }
+  .small { font-size: 13px; }
+
+  /* ---------- buttons and inputs ---------- */
+  button {
+    font: inherit;
+    cursor: pointer;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    padding: 10px 16px;
+    font-weight: 600;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #3730a3; }
+  .btn-primary:disabled { opacity: 0.6; cursor: default; }
+  .btn-ghost { background: #fff; border-color: var(--line); color: var(--ink); }
+  .btn-ghost:hover { background: #f7f8fa; }
+  .btn-link {
+    background: none; border: none; padding: 4px 6px;
+    color: var(--muted); font-weight: 600; font-size: 13px;
+  }
+  .btn-link:hover { color: var(--ink); }
+  .btn-link.danger:hover { color: var(--danger); }
+  label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+  input, select {
+    font: inherit;
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--ink);
+  }
+  input:focus, select:focus, button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+  .field { margin-bottom: 14px; }
+
+  /* ---------- auth screen ---------- */
+  #auth-screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+  .auth-card { width: 100%; max-width: 400px; }
+  .auth-card .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+  .logo {
+    width: 34px; height: 34px; border-radius: 9px;
+    background: var(--accent); color: #fff;
+    display: grid; place-items: center; font-weight: 700; font-size: 15px;
+  }
+  .tabs { display: flex; gap: 6px; background: #f1f2f5; padding: 4px; border-radius: 11px; margin-bottom: 18px; }
+  .tabs button {
+    flex: 1; background: none; border: none; color: var(--muted);
+    padding: 8px 10px; border-radius: 8px; font-weight: 600;
+  }
+  .tabs button.active { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(16,24,40,.08); }
+  .error {
+    color: var(--danger); background: #fef2f2; border: 1px solid #fecaca;
+    border-radius: 10px; padding: 9px 12px; font-size: 13px; margin-bottom: 14px;
+  }
+
+  /* ---------- app screen ---------- */
+  .topbar {
+    background: #fff; border-bottom: 1px solid var(--line);
+    position: sticky; top: 0; z-index: 5;
+  }
+  .topbar-inner { display: flex; align-items: center; gap: 12px; height: 62px; }
+  .topbar .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; }
+  .topbar .who { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+  .topbar .who span { color: var(--muted); font-size: 13px; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  main.app { padding: 24px 0 60px; }
+
+  .summary-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .big-total { font-size: 34px; font-weight: 700; letter-spacing: -0.02em; margin-top: 2px; }
+
+  /* chart */
+  .chart {
+    display: flex; align-items: flex-end; gap: 10px;
+    height: 150px; margin-top: 22px;
+    border-bottom: 1px solid var(--line); padding-bottom: 0;
+  }
+  .bar-col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; }
+  .bar-value { font-size: 11px; color: var(--muted); margin-bottom: 5px; white-space: nowrap; }
+  .bar {
+    width: 100%; max-width: 58px; border-radius: 6px 6px 0 0;
+    background: linear-gradient(180deg, #6366f1, #4338ca);
+    min-height: 3px;
+  }
+  .bar.empty { background: #e5e7eb; }
+  .bar-labels { display: flex; gap: 10px; margin-top: 8px; }
+  .bar-labels div { flex: 1; text-align: center; font-size: 12px; color: var(--muted); }
+  .bar-labels div.now { color: var(--ink); font-weight: 650; }
+
+  .grid { display: grid; grid-template-columns: 340px 1fr; gap: 20px; margin-top: 20px; align-items: start; }
+  /* Without this a grid column can refuse to shrink below its content
+     on a narrow screen, and the page scrolls sideways. */
+  .grid > * { min-width: 0; }
+  .grid h3 { font-size: 15px; margin-bottom: 14px; }
+  .form-actions { display: flex; gap: 8px; align-items: center; }
+  .form-actions .btn-primary { flex: 1; }
+
+  /* expense rows */
+  .rows { display: flex; flex-direction: column; }
+  .row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 4px; border-bottom: 1px solid var(--line);
+  }
+  .row:last-child { border-bottom: none; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+  .row-main { min-width: 0; flex: 1; }
+  .row-title { font-weight: 600; }
+  .row-sub { font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row-amount { font-variant-numeric: tabular-nums; font-weight: 650; white-space: nowrap; }
+  .row-actions { display: flex; gap: 2px; }
+  .empty-state { padding: 26px 8px; text-align: center; color: var(--muted); font-size: 14px; }
+
+  @media (max-width: 760px) {
+    .grid { grid-template-columns: 1fr; }
+    .big-total { font-size: 28px; }
+    .topbar .who span { display: none; }
+    .row { gap: 8px; }
+    .row .btn-link { padding: 4px; }
+    .row-actions { gap: 0; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ screen 1: login / register ============ -->
+<main id="auth-screen">
+  <div class="card auth-card">
+    <div class="brand">
+      <div class="logo">ET</div>
+      <div>
+        <h1 style="font-size:17px">Expense Tracker</h1>
+        <div class="small muted">Your money, month by month</div>
+      </div>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button id="tab-login" class="active" type="button">Log in</button>
+      <button id="tab-register" type="button">Register</button>
+    </div>
+
+    <div id="auth-error" class="error hidden" role="alert"></div>
+
+    <form id="auth-form" novalidate>
+      <div class="field">
+        <label for="auth-email">Email</label>
+        <input id="auth-email" type="email" autocomplete="email" placeholder="you@example.com" required>
+      </div>
+      <div class="field">
+        <label for="auth-password">Password</label>
+        <input id="auth-password" type="password" autocomplete="current-password" placeholder="At least 6 characters" required>
+      </div>
+      <button id="auth-submit" class="btn-primary" type="submit" style="width:100%">Log in</button>
+    </form>
+    <p class="small muted" id="auth-hint" style="margin:14px 0 0">No account yet? Click Register, it takes a second.</p>
+  </div>
+</main>
+
+<!-- ============ screen 2: the app ============ -->
+<main id="app-screen" class="hidden">
+  <div class="topbar">
+    <div class="wrap topbar-inner">
+      <div class="brand">
+        <div class="logo">ET</div>
+        <span>Expense Tracker</span>
+      </div>
+      <div class="who">
+        <span id="who-email"></span>
+        <button id="logout" class="btn-ghost" type="button">Log out</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap app">
+    <div id="app-error" class="error hidden" role="alert"></div>
+
+    <section class="card">
+      <div class="summary-head">
+        <div>
+          <div class="small muted">Spent this month</div>
+          <div class="big-total" id="month-total">&#8377;0</div>
+          <div class="small muted" id="month-name"></div>
+        </div>
+        <div class="small muted" style="text-align:right">
+          Last 6 months<br><span id="six-total" style="font-weight:650;color:var(--ink)">&#8377;0</span>
+        </div>
+      </div>
+      <div class="chart" id="chart"></div>
+      <div class="bar-labels" id="chart-labels"></div>
+    </section>
+
+    <div class="grid">
+      <section class="card">
+        <h3 id="form-title">Add an expense</h3>
+        <div id="form-error" class="error hidden" role="alert"></div>
+        <form id="expense-form" novalidate>
+          <div class="field">
+            <label for="amount">Amount (&#8377;)</label>
+            <input id="amount" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="250" required>
+          </div>
+          <div class="field">
+            <label for="category">Category</label>
+            <select id="category"></select>
+          </div>
+          <div class="field">
+            <label for="date">Date</label>
+            <input id="date" type="date" required>
+          </div>
+          <div class="field">
+            <label for="note">Note (optional)</label>
+            <input id="note" type="text" maxlength="200" placeholder="Lunch with the team">
+          </div>
+          <div class="form-actions">
+            <button id="save" class="btn-primary" type="submit">Add expense</button>
+            <button id="cancel-edit" class="btn-ghost hidden" type="button">Cancel</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card">
+        <h3>Your expenses</h3>
+        <div class="rows" id="rows">
+          <div class="empty-state">Loading&hellip;</div>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script>
+// ============================================================
+//  Frontend: plain JavaScript, no framework.
+//  It talks to the backend with fetch() and redraws the page
+//  from whatever the server returns.
+// ============================================================
+
+const CATEGORIES = ['Food', 'Travel', 'Bills', 'Shopping', 'Health', 'Other'];
+const CATEGORY_COLOR = {
+  Food: '#f97316',
+  Travel: '#0ea5e9',
+  Bills: '#8b5cf6',
+  Shopping: '#ec4899',
+  Health: '#10b981',
+  Other: '#64748b',
+};
+
+const money = new Intl.NumberFormat('en-IN', {
+  style: 'currency', currency: 'INR', maximumFractionDigits: 2,
+});
+
+const state = {
+  expenses: [],
+  summary: null,
+  editingId: null,
+  mode: 'login', // or 'register'
+};
+
+// ---------- tiny helpers ----------
+const $ = (id) => document.getElementById(id);
+
+function show(el, yes = true) {
+  el.classList.toggle('hidden', !yes);
+}
+
+function setError(el, message) {
+  if (!message) { show(el, false); el.textContent = ''; return; }
+  el.textContent = message;
+  show(el, true);
+}
+
+function todayLocal() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+function shortDate(iso) {
+  // "2026-12-05" -> "5 Dec 2026"
+  const d = new Date(`${iso}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+function monthName(key) {
+  // "2026-12" -> "December 2026"
+  const d = new Date(`${key}-01T00:00:00`);
+  return d.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+}
+
+const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+                     'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function monthShort(key) {
+  // Fixed three-letter labels, so the row reads Jul Aug Sep Oct Nov Dec.
+  return MONTH_SHORT[Number(key.slice(5, 7)) - 1] || key;
+}
+
+function shortMoney(n) {
+  if (n >= 100000) return `\u20b9${(n / 100000).toFixed(1)}L`;
+  if (n >= 1000) return `\u20b9${Math.round(n / 1000)}k`;
+  return `\u20b9${Math.round(n)}`;
+}
+
+// One place for every call to the server. Throws an Error with the
+// server's message, so callers can just try/catch.
+async function api(url, options = {}) {
+  const res = await fetch(url, {
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    ...options,
+  });
+  let data = null;
+  try { data = await res.json(); } catch (e) { /* empty body, fine */ }
+  if (!res.ok) {
+    const err = new Error((data && data.error) || `Request failed (${res.status})`);
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+
+// ---------- auth screen ----------
+function setAuthMode(mode) {
+  state.mode = mode;
+  const isLogin = mode === 'login';
+  $('tab-login').classList.toggle('active', isLogin);
+  $('tab-register').classList.toggle('active', !isLogin);
+  $('auth-submit').textContent = isLogin ? 'Log in' : 'Create account';
+  $('auth-password').autocomplete = isLogin ? 'current-password' : 'new-password';
+  $('auth-hint').textContent = isLogin
+    ? 'No account yet? Click Register, it takes a second.'
+    : 'Already registered? Click Log in.';
+  setError($('auth-error'), '');
+}
+
+$('tab-login').addEventListener('click', () => setAuthMode('login'));
+$('tab-register').addEventListener('click', () => setAuthMode('register'));
+
+$('auth-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const email = $('auth-email').value.trim();
+  const password = $('auth-password').value;
+  if (!email || !password) {
+    setError($('auth-error'), 'Email and password are both needed.');
+    return;
+  }
+  $('auth-submit').disabled = true;
+  try {
+    const url = state.mode === 'login' ? '/api/login' : '/api/register';
+    const data = await api(url, { method: 'POST', body: JSON.stringify({ email, password }) });
+    setError($('auth-error'), '');
+    $('auth-password').value = '';
+    enterApp(data.user);
+  } catch (err) {
+    setError($('auth-error'), err.message);
+  } finally {
+    $('auth-submit').disabled = false;
+  }
+});
+
+// ---------- moving between the two screens ----------
+async function enterApp(user) {
+  $('who-email').textContent = user.email;
+  show($('auth-screen'), false);
+  show($('app-screen'), true);
+  await loadEverything();
+}
+
+function leaveApp() {
+  show($('app-screen'), false);
+  show($('auth-screen'), true);
+  setAuthMode('login');
+  state.expenses = [];
+  state.summary = null;
+  resetForm();
+}
+
+$('logout').addEventListener('click', async () => {
+  try { await api('/api/logout', { method: 'POST' }); } catch (e) { /* already out */ }
+  leaveApp();
+});
+
+// ---------- loading and drawing ----------
+async function loadEverything() {
+  try {
+    const [expenses, summary] = await Promise.all([
+      api('/api/expenses'),
+      api('/api/summary'),
+    ]);
+    state.expenses = expenses.expenses;
+    state.summary = summary;
+    setError($('app-error'), '');
+    renderSummary();
+    renderExpenses();
+  } catch (err) {
+    if (err.status === 401) { leaveApp(); return; }
+    setError($('app-error'), `Could not load your expenses: ${err.message}`);
+  }
+}
+
+function renderSummary() {
+  const summary = state.summary;
+  if (!summary) return;
+
+  $('month-total').textContent = money.format(summary.monthTotal);
+  $('month-name').textContent = monthName(summary.thisMonth);
+
+  const sixTotal = summary.lastSixMonths.reduce((sum, m) => sum + m.total, 0);
+  $('six-total').textContent = money.format(sixTotal);
+
+  const chart = $('chart');
+  const labels = $('chart-labels');
+  chart.textContent = '';
+  labels.textContent = '';
+
+  const max = Math.max(...summary.lastSixMonths.map((m) => m.total), 1);
+
+  for (const month of summary.lastSixMonths) {
+    const col = document.createElement('div');
+    col.className = 'bar-col';
+    col.title = `${monthName(month.month)}: ${money.format(month.total)}`;
+
+    const value = document.createElement('div');
+    value.className = 'bar-value';
+    value.textContent = month.total > 0 ? shortMoney(month.total) : '';
+
+    const bar = document.createElement('div');
+    bar.className = month.total > 0 ? 'bar' : 'bar empty';
+    // 3% minimum so an empty month still shows a thin grey line.
+    bar.style.height = `${Math.max((month.total / max) * 100, 3)}%`;
+
+    col.appendChild(value);
+    col.appendChild(bar);
+    chart.appendChild(col);
+
+    const label = document.createElement('div');
+    label.textContent = monthShort(month.month);
+    if (month.month === summary.thisMonth) label.className = 'now';
+    labels.appendChild(label);
+  }
+}
+
+function renderExpenses() {
+  const rows = $('rows');
+  rows.textContent = '';
+
+  if (state.expenses.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'empty-state';
+    empty.textContent = 'No expenses yet. Add your first one on the left.';
+    rows.appendChild(empty);
+    return;
+  }
+
+  for (const expense of state.expenses) {
+    const row = document.createElement('div');
+    row.className = 'row';
+
+    const dot = document.createElement('span');
+    dot.className = 'dot';
+    dot.style.background = CATEGORY_COLOR[expense.category] || '#64748b';
+
+    const main = document.createElement('div');
+    main.className = 'row-main';
+
+    const title = document.createElement('div');
+    title.className = 'row-title';
+    title.textContent = expense.category;
+
+    const sub = document.createElement('div');
+    sub.className = 'row-sub';
+    sub.textContent = expense.note
+      ? `${shortDate(expense.date)} \u00b7 ${expense.note}`
+      : shortDate(expense.date);
+    sub.title = sub.textContent; // full text on hover when it is cut short
+
+    main.appendChild(title);
+    main.appendChild(sub);
+
+    const amount = document.createElement('div');
+    amount.className = 'row-amount';
+    amount.textContent = money.format(expense.amount);
+
+    const actions = document.createElement('div');
+    actions.className = 'row-actions';
+
+    const edit = document.createElement('button');
+    edit.type = 'button';
+    edit.className = 'btn-link';
+    edit.textContent = 'Edit';
+    edit.addEventListener('click', () => startEdit(expense));
+
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'btn-link danger';
+    del.textContent = 'Delete';
+    del.addEventListener('click', () => removeExpense(expense));
+
+    actions.appendChild(edit);
+    actions.appendChild(del);
+
+    row.appendChild(dot);
+    row.appendChild(main);
+    row.appendChild(amount);
+    row.appendChild(actions);
+    rows.appendChild(row);
+  }
+}
+
+// ---------- the add / edit form ----------
+function resetForm() {
+  state.editingId = null;
+  $('expense-form').reset();
+  $('date').value = todayLocal();
+  $('form-title').textContent = 'Add an expense';
+  $('save').textContent = 'Add expense';
+  show($('cancel-edit'), false);
+  setError($('form-error'), '');
+}
+
+function startEdit(expense) {
+  state.editingId = expense.id;
+  $('amount').value = expense.amount;
+  $('category').value = expense.category;
+  $('date').value = expense.date;
+  $('note').value = expense.note;
+  $('form-title').textContent = 'Edit expense';
+  $('save').textContent = 'Save changes';
+  show($('cancel-edit'), true);
+  setError($('form-error'), '');
+  $('amount').focus();
+}
+
+$('cancel-edit').addEventListener('click', resetForm);
+
+$('expense-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const body = {
+    amount: $('amount').value,
+    category: $('category').value,
+    date: $('date').value,
+    note: $('note').value,
+  };
+
+  if (!body.amount || Number(body.amount) <= 0) {
+    setError($('form-error'), 'Enter an amount greater than 0.');
+    return;
+  }
+  if (!body.date) {
+    setError($('form-error'), 'Pick a date.');
+    return;
+  }
+
+  $('save').disabled = true;
+  try {
+    if (state.editingId) {
+      await api(`/api/expenses/${state.editingId}`, { method: 'PUT', body: JSON.stringify(body) });
+    } else {
+      await api('/api/expenses', { method: 'POST', body: JSON.stringify(body) });
+    }
+    resetForm();
+    await loadEverything();
+  } catch (err) {
+    if (err.status === 401) { leaveApp(); return; }
+    setError($('form-error'), err.message);
+  } finally {
+    $('save').disabled = false;
+  }
+});
+
+async function removeExpense(expense) {
+  const ok = window.confirm(`Delete this ${expense.category} expense of ${money.format(expense.amount)}?`);
+  if (!ok) return;
+  try {
+    await api(`/api/expenses/${expense.id}`, { method: 'DELETE' });
+    if (state.editingId === expense.id) resetForm();
+    await loadEverything();
+  } catch (err) {
+    if (err.status === 401) { leaveApp(); return; }
+    setError($('app-error'), err.message);
+  }
+}
+
+// ---------- start ----------
+async function start() {
+  // The category list is written once, here, from the same array
+  // the server checks against.
+  for (const category of CATEGORIES) {
+    const option = document.createElement('option');
+    option.value = category;
+    option.textContent = category;
+    $('category').appendChild(option);
+  }
+  $('date').value = todayLocal();
+
+  // If the cookie still points at a live session, go straight in.
+  try {
+    const data = await api('/api/me');
+    enterApp(data.user);
+  } catch (err) {
+    show($('auth-screen'), true);
+    setAuthMode('login');
+  }
+}
+
+start();
+</script>
+</body>
+</html>
